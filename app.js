@@ -7,7 +7,7 @@ import { Engine } from './task.js'
 import { input, grid, renderBoard } from './board.js'
 import { puzzles } from './puzzles.js'
 import { icon, btn } from './icons.js'
-import { unlock, effect, tracks, sync } from './audio.js'
+import { unlock, effect, tracks, sync, announce } from './audio.js'
 
 const $ = (q) => document.querySelector(q),
   dialog = $('dialog'),
@@ -480,8 +480,9 @@ function move(m) {
   locked = true
   const cur = current()
   if (cur.cap) effect('capture')
-  if (cur.check) effect(g.result?.reason === '将死' ? 'mate' : 'check')
-  else if (!cur.cap) effect('drop')
+  if (cur.cap || cur.check) announce(cur.cap, cur.check)
+  if (cur.check && !pref.voice) effect(g.result?.reason === '将死' ? 'mate' : 'check')
+  else if (!cur.cap && !cur.check) effect('drop')
   if (pref.vibrate) navigator.vibrate?.(cur.cap ? 22 : 9)
   if (puzzle() && !g.result && cur.s === -1 && (!cur.check || g.h.length > puzzle().line.length))
     g.result = { winner: -1, reason: '挑战失败' }
@@ -621,6 +622,8 @@ function options() {
       choices(tracks.map((t, i) => choice('track:' + i, t, pref.track === i))) +
       slider('volume', '音乐音量') +
       toggle('fx', '游戏音效') +
+      toggle('voice', '中文报音（吃、将军）') +
+      btn('listen','试听「吃 · 将军」','play','secondary wide') +
       slider('sound', '音效音量') +
       '<div class="list">' +
       btn('guide', '新手教程', 'book') +
@@ -696,7 +699,8 @@ function guide() {
       ]
         .map((a) => '<tr><th>' + a.split('|')[0] + '</th><td>' + a.split('|')[1] + '</td></tr>')
         .join('') +
-      '</table><p>棋谱按己方从右到左读路数。炮二平五，表示二路炮横移到五路。</p><p>前 25 回合原则上不提和。单方循环长将判负，长捉等出现变着提示后须在两回合内打破循环。复杂联合捉子等棋例仅作辅助判断，非竞赛裁判。</p><p>残局要求在限定步数内连续将军并取胜。演示与复盘不会覆盖棋局。</p><small>iPhone 安装请使用 Safari 的「分享 → 添加到主屏幕」。首次联网加载完成后可离线使用。触觉反馈由浏览器支持情况决定。</small>' +
+      '</table><small>录音剪辑 · 吃：Wei Gao、Vion Nicolas（<a href="https://creativecommons.org/licenses/by/2.0/fr/">CC BY 2.0 FR</a>） · 将军：Yue Tan（<a href="https://creativecommons.org/licenses/by-sa/3.0/us/">CC BY-SA 3.0 US</a>），来源 Wikimedia Commons</small>' +
+      '<p>棋谱按己方从右到左读路数。炮二平五，表示二路炮横移到五路。</p><p>前 25 回合原则上不提和。单方循环长将判负，长捉等出现变着提示后须在两回合内打破循环。复杂联合捉子等棋例仅作辅助判断，非竞赛裁判。</p><p>残局要求在限定步数内连续将军并取胜。演示与复盘不会覆盖棋局。</p><small>iPhone 安装请使用 Safari 的「分享 → 添加到主屏幕」。首次联网加载完成后可离线使用。触觉反馈由浏览器支持情况决定。</small>' +
       primary('close', '知道了'),
   )
 }
@@ -817,6 +821,9 @@ function action(key) {
       fn?.()
       break
     }
+    case 'listen':
+      if (!pref.voice || !pref.fx || !pref.sound) {pref.voice=true;pref.fx=true;pref.sound ||= 55;saveSettings();options()}
+      announce(true,true);break
     case 'settings':
       options()
       break

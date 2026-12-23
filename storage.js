@@ -5,6 +5,7 @@ export const defaults = {
   theme: 0,
   music: false,
   fx: true,
+  voice: true,
   track: 0,
   sound: 55,
   volume: 30,

@@ -1,5 +1,5 @@
 const prefix = 'more-xq-' + self.registration.scope + '-v'
-const cacheName = prefix + '5'
+const cacheName = prefix + '6'
 const assets = [
   './',
   'index.html',
@@ -20,6 +20,7 @@ const assets = [
   'worker.js',
   'task.js',
   'audio.js',
+  'calls.js',
   'storage.js',
   'icons.js',
   'board.js',

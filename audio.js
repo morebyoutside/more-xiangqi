@@ -156,6 +156,7 @@ function tick() {
 export function sync(p) {
   if (!ctx) return
   prefs = p
+  if (!p.fx || !p.voice || !p.sound || document.hidden) silence()
   clearTimeout(timer)
   fx.gain.setTargetAtTime(p.fx ? p.sound / 100 : 0, ctx.currentTime, 0.018)
   song.gain.setTargetAtTime(p.music ? p.volume / 100 : 0, ctx.currentTime, 0.12)
@@ -192,4 +193,38 @@ export function effect(id) {
     second.start(ctx.currentTime + 0.085)
     ring(fx, h * 1.38, 0.16, 0.29, 0.085)
   }
+}
+
+import { calls } from './calls.js'
+const clips = new Map()
+const speaking = new Set()
+let freeAt = 0
+function silence() {
+  for (const source of speaking) source.stop()
+  speaking.clear()
+  freeAt = 0
+}
+export function announce(capture,check) {
+  if (!ctx || !prefs.fx || !prefs.voice || !prefs.sound || document.hidden) return
+  if (freeAt > ctx.currentTime + 1.1) silence()
+  let when = Math.max(ctx.currentTime + (capture ? 0.1 : 0.04),freeAt)
+  for (const key of [capture && 'capture',check && 'check']) {
+    if (!key) continue
+    if (!clips.has(key)) {
+      const raw = atob(calls[key])
+      const samples = new DataView(Uint8Array.from(raw,c=>c.charCodeAt(0)).buffer)
+      const clip = ctx.createBuffer(1,raw.length/2,24000)
+      const channel = clip.getChannelData(0)
+      for(let i=0;i<channel.length;i++)channel[i]=samples.getInt16(i*2,true)/32768
+      clips.set(key,clip)
+    }
+    const source=ctx.createBufferSource()
+    source.buffer=clips.get(key)
+    source.connect(fx)
+    speaking.add(source)
+    source.onended=()=>speaking.delete(source)
+    source.start(when)
+    when+=source.buffer.duration+0.04
+  }
+  freeAt=when
 }

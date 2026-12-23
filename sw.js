@@ -1,5 +1,5 @@
 const prefix = 'more-xq-' + self.registration.scope + '-v'
-const cacheName = prefix + '3'
+const cacheName = prefix + '4'
 const assets = [
   './',
   'index.html',
@@ -29,7 +29,11 @@ self.addEventListener('install', (e) =>
   e.waitUntil(
     caches
       .open(cacheName)
-      .then((c) => c.addAll(assets))
+      .then((c) =>
+        c.addAll(
+          assets.map((path) => new Request(new URL(path, self.registration.scope), { cache: 'reload' })),
+        ),
+      )
       .then(() => self.skipWaiting()),
   ),
 )
@@ -57,9 +61,11 @@ self.addEventListener('fetch', (e) => {
 
 self.addEventListener('message', (event) => {
   if (event.data !== 'check-more-xq') return
-  event.waitUntil(caches.open(cacheName).then(async cache => {
-    const files = new Set((await cache.keys()).map(request => request.url))
-    const ready = assets.every(path => files.has(new URL(path,self.registration.scope).href))
-    event.source?.postMessage({ type: 'more-xq-cache', ready })
-  }))
+  event.waitUntil(
+    caches.open(cacheName).then(async (cache) => {
+      const files = new Set((await cache.keys()).map((request) => request.url))
+      const ready = assets.every((path) => files.has(new URL(path, self.registration.scope).href))
+      event.source?.postMessage({ type: 'more-xq-cache', ready })
+    }),
+  )
 })

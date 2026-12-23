@@ -1,4 +1,4 @@
-import { claimMultiple } from './adjudicate.js'
+import { claimMultiple, repeatedMoves } from './adjudicate.js'
 import { name, from, to, start, check, legal, notation, validate } from './rules.js'
 import { create, play, undo, pack, restore } from './game.js'
 import { settings, save, read } from './storage.js'
@@ -464,7 +464,11 @@ function move(m) {
   }
   if (cur.pending)
     notice(
-      (cur.pending.side ? sides(cur.pending.side) : '双方') + '需在两回合内变着 · ' + cur.pending.reason,
+      (cur.pending.side ? sides(cur.pending.side) : '双方') +
+        '需走出新路线，剩余 ' +
+        cur.pending.left +
+        ' 着 · ' +
+        cur.pending.reason,
       3500,
     )
   else if (cur.check) notice('将军', 1050)
@@ -485,7 +489,7 @@ function schedule() {
 }
 function compute(level, callback) {
   let f = current(),
-    avoid = f.pending?.d ? [g.h[g.h.length - f.pending.d].m] : []
+    avoid = repeatedMoves(g.h)
   let options = { history: g.h.slice(1).map((q) => q.m), avoid }
   if (g.config.minutes)
     options.ms = Math.min(
@@ -591,7 +595,9 @@ function options() {
       btn('guide', '新手教程', 'book') +
       btn('history', '对局记录', 'history') +
       '</div>' +
-      '<p id="offlineStatus" role="status" class="muted">'+offlineStatus+'</p>' +
+      '<p id="offlineStatus" role="status" class="muted">' +
+      offlineStatus +
+      '</p>' +
       primary('close', '完成'),
   )
 }
@@ -913,7 +919,7 @@ function action(key) {
       if (v === false)
         show(
           '申请裁决',
-          '<p>三次完整循环会自动裁决。暂未发现符合九回合多点连续攻打的待判局面。</p>' +
+          '<p>第三次回到相同局面且轮到同一方时，会自动审核，包括交替路线。暂未发现符合九回合多点连续攻打的待判局面。</p>' +
             primary('close', '继续对局'),
         )
       else if (v === true) {
@@ -1089,9 +1095,10 @@ if (location.protocol === 'file:') {
     clearTimeout(timeout)
     offlineLabel(data.ready ? '离线就绪 · 现在可以断网对弈' : '资源不完整，请联网刷新')
   })
-  navigator.serviceWorker.register('./sw.js')
+  navigator.serviceWorker
+    .register('./sw.js')
     .then(() => navigator.serviceWorker.ready)
-    .then(reg => reg.active.postMessage('check-more-xq'))
+    .then((reg) => reg.active.postMessage('check-more-xq'))
     .catch(() => {
       clearTimeout(timeout)
       offlineLabel('离线缓存未能启用，请联网重试')

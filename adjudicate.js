@@ -154,6 +154,28 @@ function cycle(history) {
   }
   return 0
 }
+// A return counts only with the same side to move. Keep the last three
+// complete excursions so alternating routes cannot reset the clock.
+function same(a, b) {
+  return a.s === b.s && a.b.every((p, i) => p === b.b[i])
+}
+function returnSpan(h) {
+  const end = h.length - 1,
+    cur = h[end]
+  let hits = 0
+  for (let i = end - 4; i >= end - cur.quiet; i -= 2) {
+    if (same(cur, h[i]) && ++hits === 3) return end - i
+  }
+  return 0
+}
+export function repeatedMoves(h) {
+  const f = h.at(-1),
+    result = new Set()
+  for (let i = h.length - 1 - f.quiet; i < h.length - 1; i++) {
+    if (same(f, h[i])) result.add(h[i + 1].m)
+  }
+  return [...result]
+}
 // §23.4: on request inspect nine rounds of alternating attacks. Count
 // recurring destination points, not simply repeated board hashes.
 export function claimMultiple(h) {
@@ -173,7 +195,9 @@ export function claimMultiple(h) {
   if (!grades.some((g, k) => repeated[k] && g.every((q) => q.type !== '闲'))) return false
   cur.claimed = true
   let v = verdict(...grades, h.length <= 51)
-  if (v.winner !== undefined) return v
+  if (v.winner !== undefined) {
+    return v
+  }
   cur.pending = { ...v, left: 4, d: 0 }
   return true
 }
@@ -194,17 +218,40 @@ export function adjudicate(h) {
     let { d, side, reason, left } = prev.pending
     if (d === 0) {
       if ((!side || side === prev.s) && classify(prev, cur).type === '闲') return
-    } else if (cur.m !== h[h.length - 1 - d].m) return
+    } else {
+      // Switching to another already played branch is not a fresh move.
+      let repeated = false
+      for (let i = h.length - 2 - prev.quiet; i < h.length - 2; i++) {
+        if (h[i + 1].m === cur.m && same(prev, h[i])) {
+          repeated = true
+          break
+        }
+      }
+      if (!repeated) return
+    }
     if (left === 1) return { winner: -side, reason: reason + '未变着' }
     cur.pending = { d, side, reason, left: left - 1 }
     return
   }
-  let d = cycle(h)
+  const exact = cycle(h)
+  let d = exact || (cur.quiet >= 12 ? returnSpan(h) : 0)
   if (!d) return
   let red = [],
     black = []
   for (let i = h.length - d; i < h.length; i++) (h[i].s < 0 ? red : black).push(classify(h[i - 1], h[i]))
   let v = verdict(red, black, h.length <= 51)
-  if (v.winner !== undefined) return v
+  if (v.winner !== undefined) {
+    // Non-periodic multi-point checks retain the nine-round claim window.
+    if (!exact) {
+      let checks = 0
+      for (let j = h.length - 1; j > 0; j--) {
+        if (h[j].s !== v.winner) continue
+        if (!h[j].check || h[j].cap) break
+        checks++
+      }
+      if (checks <= 9) return
+    }
+    return v
+  }
   cur.pending = { ...v, d, left: 4 }
 }

@@ -94,7 +94,25 @@ const allowed = () => active() && !locked && human()
 const persist = () => write('session', pack(g))
 const puzzle = () => (g.config.mode === 'puzzle' ? puzzles[g.config.id] : null)
 const follows = () => puzzle() && g.h.slice(1).every((q, i) => puzzle().line[i] === q.m)
+let bannerTimer, resultTimer
+function clearBattle() {
+  clearTimeout(bannerTimer)
+  clearTimeout(resultTimer)
+  document.querySelector('.battle')?.remove()
+}
+function battle(mate) {
+  const banner = document.createElement('div')
+  const duration = mate ? 1450 : 820
+  banner.className = mate ? 'battle mate' : 'battle'
+  banner.setAttribute('role','status')
+  banner.style.setProperty('--duration',duration+'ms')
+  banner.innerHTML = (mate ? '<i></i><i></i>' : '') + '<b>'+(mate ? '绝杀' : '将军')+'</b>'
+  $('#board').append(banner)
+  bannerTimer = setTimeout(()=>banner.remove(),duration)
+  return duration
+}
 function stop() {
+  clearBattle()
   ai.cancel()
   clearTimeout(jobTimer)
   clearInterval(autoTimer)
@@ -417,7 +435,17 @@ function finish() {
   }
   persist()
   storeHistory()
+  if (reason === '将死') {
+    resultTimer = setTimeout(() => {
+      render()
+      resultDialog(win, cfg, winner, reason)
+    }, battle(true))
+    return
+  }
   render()
+  resultDialog(win, cfg, winner, reason)
+}
+function resultDialog(win, cfg, winner, reason) {
   effect(win || cfg.mode === 'local' ? 'win' : 'loss')
   const title = winner ? (puzzle() ? (win ? '挑战成功' : '再试一次') : sides(winner) + '胜') : '和棋'
   show(
@@ -451,7 +479,9 @@ function move(m) {
   hint = null
   locked = true
   const cur = current()
-  effect(cur.check ? 'check' : cur.cap ? 'capture' : 'drop')
+  if (cur.cap) effect('capture')
+  if (cur.check) effect(g.result?.reason === '将死' ? 'mate' : 'check')
+  else if (!cur.cap) effect('drop')
   if (pref.vibrate) navigator.vibrate?.(cur.cap ? 22 : 9)
   if (puzzle() && !g.result && cur.s === -1 && (!cur.check || g.h.length > puzzle().line.length))
     g.result = { winner: -1, reason: '挑战失败' }
@@ -462,6 +492,7 @@ function move(m) {
     finish()
     return
   }
+  if (cur.check) battle(false)
   if (cur.pending)
     notice(
       (cur.pending.side ? sides(cur.pending.side) : '双方') +
@@ -471,7 +502,7 @@ function move(m) {
         cur.pending.reason,
       3500,
     )
-  else if (cur.check) notice('将军', 1050)
+
   animationTimer = setTimeout(() => {
     locked = false
     schedule()
@@ -485,7 +516,7 @@ function schedule() {
     if (!active() || f !== current()) return
     if (follows()) return move(puzzle().line[g.h.length - 1])
     compute(g.config.level, move)
-  }, 320)
+  }, f.check ? 670 : 320)
 }
 function compute(level, callback) {
   let f = current(),
@@ -773,6 +804,7 @@ function draw() {
   else show('求和', '<p>电脑拒绝和棋，请继续行棋。</p>' + primary('close', '继续对局'))
 }
 function action(key) {
+  if (g.result && document.querySelector('.battle.mate')) return
   let [id, arg] = key.split(':'),
     n = Number(arg)
   switch (id) {

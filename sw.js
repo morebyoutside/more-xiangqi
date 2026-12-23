@@ -1,5 +1,5 @@
 const prefix = 'more-xq-' + self.registration.scope + '-v'
-const cacheName = prefix + '4'
+const cacheName = prefix + '5'
 const assets = [
   './',
   'index.html',

@@ -76,6 +76,12 @@ export function renderBoard(frame, flip, selected, hint, dots, animate = false) 
   if (selected >= 0 && dots)
     for (let n of moves(b, s, selected)) mark(to(n), b[to(n)] ? 'capture' : 'dot')
   if (animate && cap && !reduced()) html += piece(cap, to(m), 'taken')
+  if (animate && cap) {
+    const at = cell(to(m), flip)
+    tags += '<span class="bite" style="' + style(to(m), flip) +
+      ';--dx:' + (x(at) >= 7 ? '-155%' : '55%') +
+      ';--dy:' + (y(at) === 0 ? '48%' : '-150%') + '">吃</span>'
+  }
   pieces.innerHTML = html
   marks.innerHTML = tags
   if (animate && m !== undefined && !reduced()) {

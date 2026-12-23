@@ -167,6 +167,7 @@ export function effect(id) {
     win: [392, 494, 587, 784],
     loss: [392, 330, 262],
     check: [330, 494],
+    mate: [196, 294, 392, 587],
     start: [294, 440, 587],
   }
   if (melodies[id]) {
@@ -184,5 +185,11 @@ export function effect(id) {
   src.connect(filter).connect(g).connect(fx)
   src.start()
   for (let k of [1, 1.64, 2.92]) ring(fx, h * k, 0.109 / k, (strength * 0.46) / k, 0, 0.001)
-  if (id === 'capture') ring(fx, h * 1.21, 0.14, 0.23, 0.045)
+  if (id === 'capture') {
+    const second = ctx.createBufferSource()
+    second.buffer = noise
+    second.connect(filter)
+    second.start(ctx.currentTime + 0.085)
+    ring(fx, h * 1.38, 0.16, 0.29, 0.085)
+  }
 }

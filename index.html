@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <title>More 象棋</title>
+    <meta name="theme-color" content="#f7efdf" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <link rel="icon" href="small.png" />
+    <link rel="apple-touch-icon" href="small.png" />
+    <link rel="manifest" href="app.webmanifest" />
+    <link rel="preload" href="ink.woff" as="font" type="font/woff" crossorigin />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header>
+      <div class="logo"><img src="icon.png" alt="" /><b>More</b> 象棋</div>
+      <nav></nav>
+      <div id="tools"></div>
+    </header>
+    <main>
+      <section id="board" aria-label="中国象棋棋盘">
+        <div id="surface"></div>
+        <div id="pieces"></div>
+        <div id="marks"></div>
+      </section>
+      <div class="person" id="top"></div>
+      <section id="record"></section>
+      <div class="person" id="bottom"></div>
+      <section id="actions"></section>
+      <button id="mobileInfo" data-act="record"></button>
+    </main>
+    <div id="notice" role="status"></div>
+    <dialog></dialog>
+    <script type="module" src="app.js"></script>
+  </body>
+</html>
